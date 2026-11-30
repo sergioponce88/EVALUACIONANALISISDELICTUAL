@@ -14,6 +14,10 @@ Simulacro del Primer Examen Parcial de **Análisis Delictual** (Licenciatura en 
 - **Nota sobre 10** (cada correcta vale 0,47619). Se aprueba con **6**, es decir **13 correctas de 21**.
 - Detalle de respuestas al final y descarga del acta en `.txt`.
 
+### Perfiles de autores (práctica libre)
+
+Botón «Perfiles de autores · línea de tiempo» en el inicio, al lado de «Comenzar examen». Muestra a los 28 autores de las Unidades 1 a 7 ordenados en una línea de tiempo por época, con filtro por unidad. Al elegir un autor aparecen 4 preguntas: corriente o enfoque, conceptos clave, propuesta principal e implicancia para el analista y la estadística. En cada una hay una opción correcta y tres que son de autores de otras unidades. Al terminar se muestra la ficha completa del autor. El progreso (autores dominados y porcentaje de aciertos) se guarda en el navegador. Hay botones de autor al azar y de autor al azar entre los que faltan dominar.
+
 | Unidad | Tema | Preguntas en el banco |
 |---|---|---|
 | 1 | Análisis Criminal, Criminología y Política Criminal (Binder, Pezzuchi, Zaffaroni, Delmàs-Marty) | 39 |

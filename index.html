@@ -96,10 +96,45 @@
             class="w-full sm:max-w-md bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition" />
         </div>
 
-        <button onclick="startQuiz()" class="w-full sm:w-auto px-8 py-4 rounded-xl font-bold text-base bg-indigo-600 hover:bg-indigo-500 text-white transition shadow-lg shadow-indigo-950/50">
-          Comenzar examen
-        </button>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <button onclick="startQuiz()" class="w-full sm:w-auto px-8 py-4 rounded-xl font-bold text-base bg-indigo-600 hover:bg-indigo-500 text-white transition shadow-lg shadow-indigo-950/50">
+            Comenzar examen
+          </button>
+          <button onclick="abrirAutores()" class="w-full sm:w-auto px-8 py-4 rounded-xl font-bold text-base bg-emerald-600 hover:bg-emerald-500 text-white transition shadow-lg shadow-emerald-950/50">
+            Perfiles de autores · línea de tiempo
+          </button>
+        </div>
+        <p class="text-xs text-slate-500 mt-3">«Perfiles de autores» es una práctica libre, sin reloj: elegís un autor y respondés sobre su corriente, conceptos clave, propuesta e implicancia para el analista.</p>
       </div>
+    </section>
+
+    <!-- SCREEN: PERFILES DE AUTORES (línea de tiempo interactiva) -->
+    <section id="screen-autores" class="hidden fade-in space-y-5">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
+            PRÁCTICA · PERFILES DE AUTORES
+          </div>
+          <button onclick="auVolver()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">← Volver al inicio</button>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-2">Línea de tiempo de autores y enfoques</h2>
+        <p class="text-slate-400 text-sm sm:text-base leading-relaxed">
+          Elegí un autor de la línea de tiempo. Vas a ver cuatro preguntas sobre él: <strong class="text-slate-200">corriente o enfoque</strong>, <strong class="text-slate-200">conceptos clave</strong>, <strong class="text-slate-200">propuesta principal</strong> e <strong class="text-slate-200">implicancia para el analista delictual y la estadística</strong>. Cada una tiene una opción correcta y otras que pertenecen a otros autores. Al terminar se muestra la ficha completa.
+        </p>
+        <div class="grid grid-cols-3 gap-3 mt-5">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3"><div id="au-dominados" class="text-xl font-extrabold text-emerald-400">0</div><div class="text-xs text-slate-400 mt-1">Autores dominados (4 de 4)</div></div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3"><div id="au-practicados" class="text-xl font-extrabold text-sky-400">0</div><div class="text-xs text-slate-400 mt-1">Autores practicados</div></div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3"><div id="au-aciertos" class="text-xl font-extrabold text-amber-300">—</div><div class="text-xs text-slate-400 mt-1">Aciertos totales</div></div>
+        </div>
+        <div class="flex flex-wrap gap-2 mt-4">
+          <button onclick="auAleatorio()" class="px-4 py-2 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">🎲 Autor al azar</button>
+          <button onclick="auAleatorio(true)" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-800 hover:bg-slate-700 text-slate-100 transition">🎯 Al azar entre los que me faltan</button>
+          <button onclick="auReiniciar()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-400 transition">↺ Reiniciar progreso</button>
+        </div>
+        <div id="au-filtros" class="flex flex-wrap gap-2 mt-4"></div>
+      </div>
+
+      <div id="au-timeline" class="relative pl-6 sm:pl-8"></div>
     </section>
 
     <!-- SCREEN 2: ACTIVE QUIZ -->
@@ -617,5 +652,293 @@
       URL.revokeObjectURL(url);
     }
   </script>
+  <script>
+    // ===================== PERFILES DE AUTORES =====================
+    // Contenido tomado de la guía de estudio U1–U7 de la cátedra (material/guia_analisis_delictual_u1_u7.pdf).
+    const AU_UNIDADES = {
+      1: { t: "U1 · Política criminal y análisis delictual", c: "#818cf8" },
+      2: { t: "U2 · Clásicos, elección racional y prevención situacional", c: "#38bdf8" },
+      3: { t: "U3 · Estadística moral y positivismo", c: "#fbbf24" },
+      4: { t: "U4 · Escuela de Chicago y cuello blanco", c: "#34d399" },
+      5: { t: "U5 · Etiquetamiento e interaccionismo", c: "#f472b6" },
+      6: { t: "U6 · Criminología crítica y nuevo realismo", c: "#f87171" },
+      7: { t: "U7 · Ley y orden, tolerancia cero y COMPSTAT", c: "#a78bfa" }
+    };
+    const AU_CAMPOS = [
+      { k: "corriente", t: "Corriente o enfoque", p: "¿A qué corriente o enfoque pertenece?" },
+      { k: "conceptos", t: "Conceptos clave", p: "¿Cuáles son sus conceptos clave?" },
+      { k: "propuesta", t: "Propuesta principal", p: "¿Cuál es su propuesta principal?" },
+      { k: "implicancia", t: "Implicancia para el analista y la estadística", p: "¿Qué implica para el analista delictual y las estadísticas?" }
+    ];
+    const AUTORES = [
+      { id: "beccaria", n: "Cesare Beccaria", a: "1764", o: 1764, u: 2, obra: "De los delitos y de las penas",
+        corriente: "Escuela Clásica (utilitarismo ilustrado)",
+        conceptos: "Hombre libre, racional y hedonista; prevención general; proporcionalidad de la pena.",
+        propuesta: "Penas certeras, prontas y proporcionales al daño para disuadir: importa más la certeza que la dureza.",
+        implicancia: "Base del enfoque de la oportunidad y la disuasión: el analista evalúa riesgo percibido y certeza de la respuesta." },
+      { id: "bentham", n: "Jeremy Bentham", a: "1791", o: 1791, u: 2, obra: "El Panóptico",
+        corriente: "Escuela Clásica (utilitarismo)",
+        conceptos: "Cálculo de placer y dolor ('hombre económico'); utilidad; vigilancia permanente.",
+        propuesta: "Diseñar el castigo y las instituciones según la utilidad; el Panóptico como vigilancia constante que disciplina.",
+        implicancia: "Antecedente de la vigilancia como prevención: la sensación de ser observado modifica la conducta (hoy, videovigilancia)." },
+      { id: "guerry", n: "André-Michel Guerry", a: "1833", o: 1833, u: 3, obra: "Ensayo sobre la estadística moral de Francia",
+        corriente: "Estadística Moral (cartografía social)",
+        conceptos: "Regularidades del delito en el territorio; mapas coropléticos; relación con riqueza e instrucción.",
+        propuesta: "Mapear el delito por departamentos y cruzarlo con riqueza y educación para mostrar que se distribuye con patrones.",
+        implicancia: "Nacimiento de los mapas del delito: antecedente directo de la georreferenciación que usa hoy el analista." },
+      { id: "quetelet", n: "Adolphe Quetelet", a: "1835", o: 1835, u: 3, obra: "Física social",
+        corriente: "Estadística Moral",
+        conceptos: "'Hombre medio'; 'leyes térmicas' del delito; regularidad anual de los registros.",
+        propuesta: "El delito tiene regularidades cuantitativas medibles: contra las personas en verano o climas cálidos, contra la propiedad en invierno o climas fríos.",
+        implicancia: "Nacimiento de los registros cuantitativos oficiales: el delito puede medirse y compararse en series temporales y por estación." },
+      { id: "lombroso", n: "Cesare Lombroso", a: "1876", o: 1876, u: 3, obra: "El hombre delincuente",
+        corriente: "Positivismo criminológico (antropología criminal)",
+        conceptos: "'Delincuente nato'; atavismo; estigmas físicos.",
+        propuesta: "Desplazar el estudio del delito al delincuente: habría rasgos biológicos que lo distinguen.",
+        implicancia: "Uso de datos para clasificar personas 'peligrosas': advierte cómo la estadística puede legitimar control y estigmatización." },
+      { id: "ferri", n: "Enrico Ferri", a: "1881", o: 1881, u: 3, obra: "Sociología criminal",
+        corriente: "Positivismo criminológico (sociología criminal)",
+        conceptos: "Teoría multifactorial (factores antropológicos, físicos y sociales); sustitutivos penales; defensa social.",
+        propuesta: "Combatir el delito actuando sobre sus múltiples causas con sustitutivos penales, en nombre de la defensa social.",
+        implicancia: "Las estadísticas se usaron para justificar el higienismo estatal sobre sectores definidos como peligrosos o anormales." },
+      { id: "thomas", n: "W. Thomas y F. Znaniecki", a: "1918", o: 1918, u: 4, obra: "El campesino polaco",
+        corriente: "Escuela de Chicago (metodología cualitativa)",
+        conceptos: "Cartas, biografías y autobiografías como fuente; experiencia del inmigrante.",
+        propuesta: "Estudiar la vida social con documentos personales y no solo con cifras.",
+        implicancia: "Las fuentes cualitativas complementan las estadísticas y permiten comprender el sentido de los comportamientos." },
+      { id: "parkburgess", n: "R. Park y E. Burgess", a: "1925", o: 1925, u: 4, obra: "La ciudad",
+        corriente: "Escuela de Chicago (ecología urbana)",
+        conceptos: "Modelo de zonas concéntricas; Zona II o de transición; control informal frente a control formal.",
+        propuesta: "La ciudad crece en anillos y el delito se concentra en la zona de transición, donde se debilita el control informal.",
+        implicancia: "Leer el delito según el territorio y su estructura social: base del análisis espacial por zonas." },
+      { id: "sutherland", n: "Edwin Sutherland", a: "1939", o: 1939, u: 4, obra: "El delito de cuello blanco",
+        corriente: "Escuela de Chicago: ruptura con el positivismo",
+        conceptos: "Delito de cuello blanco; asociación diferencial; 'muestras viciadas' (los 'delincuentes pelirrojos').",
+        propuesta: "El delito lo cometen también personas respetables y de alto estatus en su ocupación; se aprende por exceso de definiciones favorables a violar la ley.",
+        implicancia: "Las estadísticas oficiales tienen un sesgo estructural: omiten delitos de clases altas, tramitados por vía civil o administrativa. El analista vigila sus fuentes y la 'cifra oculta' corporativa." },
+      { id: "shawmckay", n: "C. Shaw y H. McKay", a: "1942", o: 1942, u: 4, obra: "Delincuencia juvenil y áreas urbanas",
+        corriente: "Escuela de Chicago (desorganización social)",
+        conceptos: "Desorganización social; persistencia territorial de la delincuencia juvenil; Chicago Area Project.",
+        propuesta: "Las altas tasas se mantienen en la Zona II aunque cambien los grupos étnicos que la habitan: el problema está en el barrio, no en las personas.",
+        implicancia: "Mapear tasas en el tiempo revela concentraciones persistentes: el análisis espacial longitudinal orienta la intervención barrial." },
+      { id: "lemert", n: "Edwin Lemert", a: "1951", o: 1951, u: 5, obra: "Patología social",
+        corriente: "Interaccionismo simbólico (etiquetamiento)",
+        conceptos: "Desviación primaria y desviación secundaria; profecía autocumplida.",
+        propuesta: "La reacción social y el estigma institucional llevan a que la persona asuma una identidad desviada.",
+        implicancia: "Las cifras pueden reflejar la reacción de las agencias más que la conducta: cuidado al interpretar reincidencias." },
+      { id: "sykes", n: "Gresham Sykes", a: "1958", o: 1958, u: 5, obra: "La sociedad de los cautivos",
+        corriente: "Sociología de la prisión (interaccionismo)",
+        conceptos: "Sociedad de los cautivos; dolores del encierro (pains of imprisonment).",
+        propuesta: "La cárcel produce privaciones que generan una cultura y una organización propias entre los presos.",
+        implicancia: "Los datos penitenciarios deben leerse con el contexto del encierro: la institución también produce conductas." },
+      { id: "goffman", n: "Erving Goffman", a: "1961", o: 1961, u: 5, obra: "Internados",
+        corriente: "Interaccionismo simbólico",
+        conceptos: "Institución total; mortificación del yo; estigma; rutinas formalmente administradas.",
+        propuesta: "Cárceles y neuropsiquiátricos encierran y administran la vida entera, transformando la identidad de quienes están dentro.",
+        implicancia: "Las instituciones de control producen efectos propios que también quedan registrados en sus estadísticas." },
+      { id: "becker", n: "Howard Becker", a: "1963", o: 1963, u: 5, obra: "Outsiders",
+        corriente: "Etiquetamiento (labeling approach)",
+        conceptos: "Empresarios morales; criminalización primaria y secundaria; la desviación como etiqueta.",
+        propuesta: "La desviación no es una cualidad del acto, sino el resultado de que otros apliquen reglas y sanciones.",
+        implicancia: "Las tasas miden el funcionamiento institucional: quién crea las reglas y a quién se las aplica." },
+      { id: "kitsuse", n: "J. Kitsuse y A. Cicourel", a: "1963", o: 1963.5, u: 5, obra: "Una nota sobre el uso de las estadísticas oficiales",
+        corriente: "Etnometodología",
+        conceptos: "Producción de comportamientos desviados frente a producción de tasas estadísticas.",
+        propuesta: "Las estadísticas oficiales son una construcción institucional que refleja las prácticas de clasificación de las agencias.",
+        implicancia: "Quiebre epistemológico: las estadísticas oficiales no reflejan la criminalidad real sino las contingencias organizacionales de policía y justicia." },
+      { id: "taylor", n: "I. Taylor, P. Walton y J. Young", a: "1973", o: 1973, u: 6, obra: "La nueva criminología",
+        corriente: "Criminología crítica (marxista)",
+        conceptos: "Nueva criminología; crítica de la economía política del delito.",
+        propuesta: "Explicar el delito y el control desde la estructura social y las relaciones de poder del capitalismo.",
+        implicancia: "Leer las estadísticas como producto de relaciones de poder: qué se persigue y qué queda afuera." },
+      { id: "vonhirsch", n: "Andrew von Hirsch", a: "1976", o: 1976, u: 2, obra: "Haciendo justicia",
+        corriente: "Neoclasicismo: merecimiento justo (just desert)",
+        conceptos: "Merecimiento justo; proporcionalidad entre gravedad del hecho y pena.",
+        propuesta: "La pena debe ser la merecida por la gravedad del hecho y la culpabilidad, no por la peligrosidad futura.",
+        implicancia: "Criterio de proporcionalidad para evaluar respuestas: medir gravedad y no predecir peligrosidad individual." },
+      { id: "cohenfelson", n: "L. Cohen y M. Felson", a: "1979", o: 1979, u: 2, obra: "Actividades rutinarias",
+        corriente: "Teoría de las actividades rutinarias",
+        conceptos: "Convergencia de infractor motivado, objetivo adecuado y ausencia de guardián eficaz.",
+        propuesta: "El delito ocurre cuando los tres elementos coinciden en el tiempo y el espacio, según las rutinas cotidianas.",
+        implicancia: "Insumo para el análisis táctico: detectar dónde y cuándo convergen víctimas, objetivos y falta de vigilancia (hot spots)." },
+      { id: "wilsonkelling", n: "J. Q. Wilson y G. Kelling", a: "1982", o: 1982, u: 7, obra: "Ventanas rotas",
+        corriente: "Políticas de ley y orden",
+        conceptos: "Ventanas rotas; incivilidades; deterioro y abandono; control social informal.",
+        propuesta: "El desorden y las incivilidades debilitan el control informal y facilitan el delito grave: priorizar el orden y el patrullaje a pie.",
+        implicancia: "Distinguir entre baja de delitos registrados, orden comunitario y percepción de seguridad, sin caer en sesgos de la cifra blanca." },
+      { id: "baratta", n: "Alessandro Baratta", a: "1982", o: 1982.5, u: 6, obra: "Criminología crítica y crítica del derecho penal",
+        corriente: "Criminología crítica",
+        conceptos: "Deslegitimación de los principios del derecho penal tradicional; selectividad del sistema penal.",
+        propuesta: "El sistema penal no protege por igual a todos: reproduce desigualdades y debe ser revisado críticamente.",
+        implicancia: "Analizar la selectividad: a quiénes alcanza el sistema penal y qué conflictos quedan fuera de las estadísticas." },
+      { id: "leayoung", n: "J. Lea y J. Young", a: "1984", o: 1984, u: 6, obra: "¿Qué hacer con la ley y el orden?",
+        corriente: "Nuevo realismo de izquierda",
+        conceptos: "Vulnerabilidad diferencial; mapa de victimización en 3 zonas; precaución reflexiva; 6 filtros de la estadística.",
+        propuesta: "El delito común es un problema real que golpea a las clases trabajadoras: rechazan tanto el pánico moral como el idealismo que lo minimiza.",
+        implicancia: "Uso crítico de las estadísticas (6 filtros institucionales), encuestas de victimización para la cifra negra y desagregación territorial y social frente a promedios engañosos." },
+      { id: "clarkecornish", n: "R. Clarke y D. Cornish", a: "1986", o: 1986, u: 2, obra: "El delincuente razonante",
+        corriente: "Elección racional y prevención situacional",
+        conceptos: "Decisión costo-beneficio; oportunidad situacional; inicio, persistencia y desistimiento.",
+        propuesta: "Reducir oportunidades alterando el entorno: aumentar el esfuerzo y el riesgo, reducir la ganancia, elevar la vergüenza.",
+        implicancia: "Foco en el microentorno del evento: insumo para patrullaje, diseño ambiental, endurecimiento de objetivos y evaluación de videovigilancia." },
+      { id: "delmas", n: "Mireille Delmas-Marty", a: "década de 1980", o: 1986.5, u: 1, obra: "Modelos y movimientos de política criminal",
+        corriente: "Política criminal (concepción amplia)",
+        conceptos: "Conjunto de métodos con que el cuerpo social responde al fenómeno criminal.",
+        propuesta: "La política criminal no se agota en el derecho penal: incluye respuestas estatales y sociales al crimen.",
+        implicancia: "El analista registra también respuestas no penales (prevención, mediación, medidas sociales) al evaluar políticas." },
+      { id: "bratton", n: "W. Bratton y R. Giuliani", a: "1994", o: 1994, u: 7, obra: "Tolerancia cero en Nueva York",
+        corriente: "Tolerancia cero y gestión policial",
+        conceptos: "Tolerancia cero frente a faltas menores; COMPSTAT; rendición de cuentas.",
+        propuesta: "Gestión policial basada en datos georreferenciados y reuniones periódicas de rendición de cuentas por resultados.",
+        implicancia: "Surgimiento del análisis criminal aplicado y los SIG para asignar recursos; alerta: riesgo de manipular datos e hiperfocalización punitiva." },
+      { id: "zaffaroni", n: "E. R. Zaffaroni", a: "2000", o: 2000, u: 1, obra: "Derecho Penal. Parte General",
+        corriente: "Derecho penal como saber jurídico (garantismo)",
+        conceptos: "Derecho penal como discurso jurídico que delimita el poder punitivo.",
+        propuesta: "El saber penal debe contener y limitar el poder penal del Estado.",
+        implicancia: "Producir datos mejora la decisión pero no elimina la dimensión política y los límites jurídicos del poder penal." },
+      { id: "anitua", n: "Gabriel I. Anitua", a: "2005", o: 2005, u: 3, obra: "Historias de los pensamientos criminológicos",
+        corriente: "Crítica histórica al positivismo",
+        conceptos: "Patologización del delincuente; despolitización de la cuestión criminal.",
+        propuesta: "El positivismo ocultó los conflictos políticos y estructurales al tratar el delito como enfermedad individual.",
+        implicancia: "Vigilancia crítica sobre el uso de datos para etiquetar sectores 'peligrosos' sin mirar las desigualdades." },
+      { id: "pezzuchi", n: "Gastón Pezzuchi", a: "siglo XXI", o: 2008, u: 1, obra: "Análisis criminal",
+        corriente: "Análisis delictual (enfoque técnico-metodológico)",
+        conceptos: "4 tipos de análisis: del delito, de inteligencia, investigativo y de operaciones; 4 funciones: táctica, estratégica, administrativa y operacional.",
+        propuesta: "Claridad conceptual: el análisis del delito es un proceso cíclico, no lineal, con un subciclo de revisión de los datos.",
+        implicancia: "Combinar datos sociodemográficos, espaciales y temporales en un ciclo que se revisa con cada hallazgo." },
+      { id: "binder", n: "Alberto Binder", a: "2011", o: 2011, u: 1, obra: "Análisis político criminal",
+        corriente: "Política criminal como política pública",
+        conceptos: "Conflicto, poder, violencia y Estado; selectividad (ultima ratio); relatividad sincrónica y diacrónica del delito.",
+        propuesta: "La política criminal es una política pública que gestiona conflictos con la menor intervención penal posible.",
+        implicancia: "El dato no es una 'verdad revelada' sino un producto institucional: debe leerse dentro de la gestión de la conflictividad." }
+    ];
+
+    let auProg = {};
+    try { auProg = JSON.parse(localStorage.getItem('au_prog') || '{}'); } catch (e) { auProg = {}; }
+    const auGuardar = () => { try { localStorage.setItem('au_prog', JSON.stringify(auProg)); } catch (e) {} };
+    let auFiltro = 0, auAbierto = null, auRonda = null;
+    const auEsc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    function abrirAutores() {
+      document.getElementById('screen-home').classList.add('hidden');
+      document.getElementById('screen-autores').classList.remove('hidden');
+      auPintar(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function auVolver() {
+      document.getElementById('screen-autores').classList.add('hidden');
+      document.getElementById('screen-home').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function auReiniciar() { if (!confirm('¿Borrar el progreso de los perfiles de autores?')) return; auProg = {}; auGuardar(); auAbierto = null; auPintar(); }
+
+    // Para un campo, la correcta y tres de otros autores (de otra unidad, para que no haya dos respuestas válidas).
+    function auOpciones(a, campo) {
+      const otros = shuffleArray(AUTORES.filter((x) => x.u !== a.u && x[campo] !== a[campo]));
+      const vistos = new Set([a[campo]]), dis = [];
+      for (const x of otros) { if (!vistos.has(x[campo])) { vistos.add(x[campo]); dis.push({ t: x[campo], de: x.n }); } if (dis.length === 3) break; }
+      return shuffleArray([{ t: a[campo], ok: true }, ...dis]);
+    }
+    function auIniciar(id) {
+      const a = AUTORES.find((x) => x.id === id); if (!a) return;
+      auAbierto = id;
+      auRonda = { id, paso: 0, ok: 0, resp: AU_CAMPOS.map((c) => ({ campo: c.k, ops: auOpciones(a, c.k), elegida: null })) };
+      auPintar();
+      setTimeout(() => { const el = document.getElementById('au-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+    }
+    function auAleatorio(soloFaltan) {
+      let pool = AUTORES.filter((a) => !auFiltro || a.u === auFiltro);
+      if (soloFaltan) { const f = pool.filter((a) => !(auProg[a.id] && auProg[a.id].mejor === 4)); if (f.length) pool = f; }
+      auIniciar(pool[Math.floor(Math.random() * pool.length)].id);
+    }
+    function auElegir(i) {
+      const r = auRonda.resp[auRonda.paso]; if (r.elegida !== null) return;
+      r.elegida = i; if (r.ops[i].ok) auRonda.ok++;
+      auPintar();
+    }
+    function auSiguiente() {
+      auRonda.paso++;
+      if (auRonda.paso >= AU_CAMPOS.length) {
+        const p = auProg[auRonda.id] || { intentos: 0, mejor: 0, ultimo: 0 };
+        p.intentos++; p.ultimo = auRonda.ok; p.mejor = Math.max(p.mejor, auRonda.ok); auProg[auRonda.id] = p; auGuardar();
+      }
+      auPintar();
+    }
+
+    function auPanel(a) {
+      const R = auRonda;
+      if (R.paso >= AU_CAMPOS.length) {
+        const fila = (c) => `<div class="py-2 border-b border-slate-800 last:border-0"><div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">${c.t}</div><div class="text-sm text-slate-200 mt-0.5">${auEsc(a[c.k])}</div></div>`;
+        const res = R.resp.map((r, i) => `<span class="text-xs px-2 py-1 rounded-lg ${r.ops[r.elegida].ok ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}">${r.ops[r.elegida].ok ? '✓' : '✗'} ${AU_CAMPOS[i].t}</span>`).join(' ');
+        return `<div class="mt-3 bg-slate-950 border border-slate-800 rounded-xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2"><div class="font-bold text-white">${R.ok === 4 ? '🏆 ¡Dominado!' : R.ok >= 2 ? '👍 Bien, a repasar lo que falló' : '📚 A repasar'} · ${R.ok} de 4</div></div>
+          <div class="flex flex-wrap gap-1.5 mb-3">${res}</div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Ficha · ${auEsc(a.obra)} (${auEsc(a.a)}) · ${AU_UNIDADES[a.u].t}</div>
+          ${AU_CAMPOS.map(fila).join('')}
+          <div class="flex flex-wrap gap-2 mt-3">
+            <button onclick="auIniciar('${a.id}')" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100">↻ Repetir este autor</button>
+            <button onclick="auAleatorio(true)" class="px-4 py-2 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white">Siguiente autor →</button>
+          </div></div>`;
+      }
+      const c = AU_CAMPOS[R.paso], r = R.resp[R.paso], resp = r.elegida !== null;
+      const ops = r.ops.map((o, i) => {
+        let cls = 'border-slate-700 hover:border-indigo-500 bg-slate-900';
+        if (resp) cls = o.ok ? 'border-emerald-500 bg-emerald-500/10' : i === r.elegida ? 'border-rose-500 bg-rose-500/10' : 'border-slate-800 bg-slate-900 opacity-60';
+        const nota = resp && !o.ok ? `<div class="text-[11px] text-slate-500 mt-1">Corresponde a: ${auEsc(o.de)}</div>` : '';
+        return `<button ${resp ? 'disabled' : ''} onclick="auElegir(${i})" class="w-full text-left border ${cls} rounded-xl px-3 py-2.5 text-sm text-slate-200 transition"><span class="font-bold text-slate-500 mr-1">${'ABCD'[i]}.</span> ${auEsc(o.t)}${nota}</button>`;
+      }).join('');
+      const fb = !resp ? '' : r.ops[r.elegida].ok
+        ? `<div class="text-sm text-emerald-300 font-semibold">✓ Correcto.</div>`
+        : `<div class="text-sm text-rose-300 font-semibold">✗ No. Era: <span class="text-slate-200 font-normal">${auEsc(a[c.k])}</span></div>`;
+      return `<div class="mt-3 bg-slate-950 border border-slate-800 rounded-xl p-4">
+        <div class="flex items-center justify-between text-xs text-slate-500 mb-2"><span>Pregunta ${R.paso + 1} de 4 · ${c.t}</span><span>${R.ok} correctas</span></div>
+        <div class="h-1.5 bg-slate-800 rounded-full mb-3 overflow-hidden"><div class="h-full bg-emerald-500" style="width:${(R.paso / 4) * 100}%"></div></div>
+        <div class="font-semibold text-white mb-3">${c.p}</div>
+        <div class="space-y-2">${ops}</div>
+        ${resp ? `<div class="mt-3 flex flex-wrap items-center justify-between gap-2">${fb}<button onclick="auSiguiente()" class="px-4 py-2 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-500 text-white">${R.paso === 3 ? 'Ver ficha completa' : 'Siguiente →'}</button></div>` : ''}
+      </div>`;
+    }
+
+    function auPintar() {
+      // filtros por unidad
+      document.getElementById('au-filtros').innerHTML = [0, 1, 2, 3, 4, 5, 6, 7].map((u) => {
+        const on = auFiltro === u;
+        return `<button onclick="auFiltro=${u};auPintar()" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition ${on ? 'bg-white text-slate-900 border-white' : 'border-slate-700 text-slate-300 hover:border-slate-500'}">${u === 0 ? 'Todas las unidades' : 'U' + u}</button>`;
+      }).join('');
+      // estadísticas
+      const pr = Object.values(auProg);
+      document.getElementById('au-dominados').textContent = pr.filter((p) => p.mejor === 4).length + ' / ' + AUTORES.length;
+      document.getElementById('au-practicados').textContent = pr.length;
+      const tot = pr.reduce((s, p) => s + p.ultimo, 0);
+      document.getElementById('au-aciertos').textContent = pr.length ? Math.round((tot / (pr.length * 4)) * 100) + '%' : '—';
+      // línea de tiempo
+      const ERAS = [[0, 1800, 'Siglo XVIII · La Ilustración'], [1800, 1900, 'Siglo XIX · Estadística moral y positivismo'], [1900, 1950, '1900–1950 · Escuela de Chicago'], [1950, 1975, '1950–1975 · Interaccionismo y etiquetamiento'], [1975, 1990, '1975–1990 · Crítica, realismo y oportunidad'], [1990, 9999, '1990 en adelante · Gestión policial y análisis delictual']];
+      const lista = AUTORES.filter((a) => !auFiltro || a.u === auFiltro).sort((x, y) => x.o - y.o);
+      let html = '<div class="absolute left-2 sm:left-3 top-0 bottom-0 w-0.5 bg-slate-800"></div>';
+      for (const [d, h, t] of ERAS) {
+        const grupo = lista.filter((a) => a.o >= d && a.o < h); if (!grupo.length) continue;
+        html += `<div class="relative mt-6 mb-3 -ml-6 sm:-ml-8"><span class="inline-block bg-slate-950 border border-slate-700 text-slate-300 text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full">${t}</span></div>`;
+        for (const a of grupo) {
+          const p = auProg[a.id], col = AU_UNIDADES[a.u].c, abierto = auAbierto === a.id;
+          const est = !p ? '' : p.mejor === 4 ? '<span class="text-xs text-emerald-300 font-semibold">🏆 4/4</span>' : `<span class="text-xs text-amber-300 font-semibold">${p.mejor}/4</span>`;
+          html += `<div id="au-${a.id}" class="relative mb-3">
+            <span class="absolute -left-[22px] sm:-left-[26px] top-4 w-3.5 h-3.5 rounded-full border-2 border-slate-950" style="background:${col}"></span>
+            <div class="bg-slate-900 border ${abierto ? 'border-indigo-500/60' : 'border-slate-800'} rounded-2xl p-4">
+              <button onclick="${abierto ? 'auAbierto=null;auPintar()' : `auIniciar('${a.id}')`}" class="w-full text-left">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span class="text-sm font-extrabold tabular-nums" style="color:${col}">${auEsc(a.a)}</span>
+                  <span class="font-bold text-white">${auEsc(a.n)}</span>
+                  ${est}
+                  <span class="ml-auto text-xs text-slate-500">${abierto ? 'Cerrar ✕' : 'Practicar →'}</span>
+                </div>
+                <div class="text-xs text-slate-400 mt-1"><em>${auEsc(a.obra)}</em> · <span style="color:${col}">U${a.u}</span></div>
+              </button>
+              ${abierto && auRonda && auRonda.id === a.id ? auPanel(a) : ''}
+            </div></div>`;
+        }
+      }
+      document.getElementById('au-timeline').innerHTML = html;
+    }
+  </script>
+
 </body>
 </html>
